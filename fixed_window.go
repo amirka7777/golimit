@@ -2,6 +2,7 @@ package golimit
 
 import (
 	"errors"
+	"sync"
 	"time"
 )
 
@@ -15,6 +16,7 @@ var (
 // count             - количество разрешенных запросов
 // windowStart       - время начала текущего интервала
 type FixedWindow struct {
+	mu           sync.Mutex
 	limitRequest int64
 	windowSize   time.Duration
 	count        int64
@@ -41,6 +43,9 @@ func NewFixedWindow(limit int64, windowSize time.Duration) (*FixedWindow, error)
 // Allow проверяет, можно ли разрешить очередной запрос
 
 func (f *FixedWindow) Allow() bool {
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
 
 	now := time.Now()
 	elapsed := now.Sub(f.windowStart)
