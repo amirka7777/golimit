@@ -37,3 +37,24 @@ func NewFixedWindow(limit int64, windowSize time.Duration) (*FixedWindow, error)
 	}, nil
 
 }
+
+// Allow проверяет, можно ли разрешить очередной запрос
+
+func (f *FixedWindow) Allow() bool {
+
+	now := time.Now()
+	elapsed := now.Sub(f.windowStart)
+
+	if elapsed >= f.windowSize {
+		f.count = 0
+		f.windowStart = now
+	}
+
+	if f.count < f.limitRequest {
+		f.count++
+		return true
+	}
+
+	return false
+
+}
