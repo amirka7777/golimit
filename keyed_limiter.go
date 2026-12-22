@@ -7,9 +7,14 @@ import (
 
 // Ограничитель запросов который позволяет выделять каждому клиенту свой лимит
 type KeyedLimiter struct {
-	mu       sync.RWMutex
-	limiters map[string]*clientEntry
-	factory  func() Limiter
+	mu              sync.RWMutex
+	limiters        map[string]*clientEntry
+	factory         func() Limiter
+	ttl             time.Duration
+	cleanupInterval time.Duration
+	stopCh          chan struct{}
+	doneCh          chan struct{}
+	stopOnce        sync.Once
 }
 
 type clientEntry struct {
@@ -17,7 +22,7 @@ type clientEntry struct {
 	lastSeen time.Time
 }
 
-func NewKeyedLimiter(factory func() Limiter) (*KeyedLimiter, error) {
+func NewKeyedLimiter(factory func() Limiter, opts ...KeyedOption) (*KeyedLimiter, error) {
 
 	if factory == nil {
 		return nil, ErrInvalidConfig
@@ -26,6 +31,23 @@ func NewKeyedLimiter(factory func() Limiter) (*KeyedLimiter, error) {
 	keyedLimiter := &KeyedLimiter{
 		limiters: make(map[string]*clientEntry),
 		factory:  factory,
+	}
+
+	for _, opt := range opts {
+		if opt == nil {
+			return nil, ErrInvalidConfig
+		}
+		err := opt(keyedLimiter)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if keyedLimiter.cleanupInterval > 0 {
+		keyedLimiter.stopCh = make(chan struct{})
+		keyedLimiter.doneCh = make(chan struct{})
+
+		go keyedLimiter.runCleanup()
 	}
 
 	return keyedLimiter, nil
@@ -48,5 +70,63 @@ func (k *KeyedLimiter) Allow(key string) bool {
 
 	entry.lastSeen = time.Now()
 	return entry.limiter.Allow()
+
+}
+
+// Метод cleanup - вызывается для очистки неактивных клиентов, используя TTL
+func (k *KeyedLimiter) cleanup(ttl time.Duration) {
+
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	now := time.Now()
+
+	for key, entry := range k.limiters {
+
+		if now.Sub(entry.lastSeen) >= ttl {
+			delete(k.limiters, key)
+		}
+
+	}
+
+}
+
+// Метод который будет автоматически вызывать очистку
+func (k *KeyedLimiter) runCleanup() {
+
+	tiker := time.NewTicker(k.cleanupInterval)
+	defer close(k.doneCh)
+
+	defer tiker.Stop()
+
+	for {
+		select {
+		case <-tiker.C:
+			k.cleanup(k.ttl)
+		case <-k.stopCh:
+			return
+		}
+	}
+
+}
+
+func (k *KeyedLimiter) Close() {
+
+	if k.stopCh == nil {
+		return
+	}
+
+	k.stopOnce.Do(func() {
+		close(k.stopCh)
+	})
+
+	<-k.doneCh
+
+}
+
+func (k *KeyedLimiter) GetLen() int {
+
+	k.mu.RLock()
+	defer k.mu.RUnlock()
+	return len(k.limiters)
 
 }
