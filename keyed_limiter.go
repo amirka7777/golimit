@@ -18,6 +18,7 @@ type KeyedLimiter struct {
 }
 
 type clientEntry struct {
+	mu       sync.Mutex
 	limiter  Limiter
 	lastSeen time.Time
 }
@@ -57,19 +58,34 @@ func NewKeyedLimiter(factory func() Limiter, opts ...KeyedOption) (*KeyedLimiter
 // метод allow проверяет очередной запрос для конкретного пользователя
 func (k *KeyedLimiter) Allow(key string) bool {
 
-	k.mu.Lock()
-	defer k.mu.Unlock()
-
+	k.mu.RLock()
 	entry, exists := k.limiters[key]
 	if !exists {
-		entry = &clientEntry{
-			limiter: k.factory(),
+		k.mu.RUnlock()
+		k.mu.Lock()
+
+		entry, exists := k.limiters[key]
+		if !exists {
+			entry = &clientEntry{
+				limiter: k.factory(),
+			}
+			k.limiters[key] = entry
 		}
-		k.limiters[key] = entry
+		entry.mu.Lock()
+		defer entry.mu.Unlock()
+		k.mu.Unlock()
+		allowed := entry.limiter.Allow()
+		entry.lastSeen = time.Now()
+		return allowed
 	}
 
+	entry.mu.Lock()
+	defer entry.mu.Unlock()
+	k.mu.RUnlock()
+
+	allowed := entry.limiter.Allow()
 	entry.lastSeen = time.Now()
-	return entry.limiter.Allow()
+	return allowed
 
 }
 
@@ -78,13 +94,17 @@ func (k *KeyedLimiter) cleanup(ttl time.Duration) {
 
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	now := time.Now()
 
 	for key, entry := range k.limiters {
 
+		entry.mu.Lock()
+
+		now := time.Now()
 		if now.Sub(entry.lastSeen) >= ttl {
 			delete(k.limiters, key)
 		}
+
+		entry.mu.Unlock()
 
 	}
 
