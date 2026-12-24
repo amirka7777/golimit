@@ -7,14 +7,17 @@ import (
 )
 
 var (
+	// ErrInvalidConfig сообщает о недопустимых параметрах лимитера:
+	// неположительном лимите, размере окна, TTL или интервале очистки,
+	// а также о nil вместо фабрики или опции.
 	ErrInvalidConfig = errors.New("неправильная конфигурации limiter")
 )
 
-// FixedWindow 		 - структура реализующая логику простого ограничителя запросов
-// limitRequest      - максимальное количество запросов
-// windowSize        - продолжительность временного промежутка
-// count             - количество разрешенных запросов
-// windowStart       - время начала текущего интервала
+// FixedWindow ограничивает число разрешённых запросов в каждом окне
+// фиксированной длительности. Первое окно начинается при создании лимитера.
+//
+// FixedWindow безопасен для конкурентного использования.
+// После начала работы его нельзя копировать.
 type FixedWindow struct {
 	mu           sync.Mutex
 	limitRequest int64
@@ -23,8 +26,9 @@ type FixedWindow struct {
 	windowStart  time.Time
 }
 
-// Конструктор для инициализации FixedWindow
-// Параметры, которые принимает конструктор - максимальное количество запросов и продолжительность временного промежутка
+// NewFixedWindow возвращает лимитер, разрешающий до limit запросов
+// за окно длительностью windowSize. Если limit или windowSize
+// неположительны, функция возвращает nil и [ErrInvalidConfig].
 func NewFixedWindow(limit int64, windowSize time.Duration) (*FixedWindow, error) {
 
 	if limit <= 0 || windowSize <= 0 {
@@ -40,8 +44,9 @@ func NewFixedWindow(limit int64, windowSize time.Duration) (*FixedWindow, error)
 
 }
 
-// Allow проверяет, можно ли разрешить очередной запрос
-
+// Allow возвращает true и учитывает запрос, если лимит ещё не исчерпан.
+// Иначе Allow возвращает false. Первый вызов после истечения окна
+// открывает новое окно с момента вызова и сбрасывает счётчик.
 func (f *FixedWindow) Allow() bool {
 
 	f.mu.Lock()
