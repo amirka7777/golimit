@@ -17,6 +17,7 @@ type KeyedLimiter struct {
 	stopOnce        sync.Once
 }
 
+// Структура конкретного клиента
 type clientEntry struct {
 	mu       sync.Mutex
 	limiter  Limiter
