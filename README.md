@@ -3,6 +3,7 @@
 [![Go 1.25.0 или новее](https://img.shields.io/badge/Go-1.25.0%2B-00ADD8?logo=go&logoColor=white)](https://go.dev/dl/)
 [![Go Report Card](https://goreportcard.com/badge/github.com/amirka7777/golimit)](https://goreportcard.com/report/github.com/amirka7777/golimit)
 [![Go Reference](https://pkg.go.dev/badge/github.com/amirka7777/golimit.svg)](https://pkg.go.dev/github.com/amirka7777/golimit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **golimit** ограничивает число запросов за заданное время в пределах одного Go-процесса. Можно задать общий лимит для сервиса или отдельный для каждого клиента.
 
@@ -313,3 +314,8 @@ go test -run='^$' -bench=. -benchmem ./...
 - Алгоритм маркерного ведра (Token Bucket).
 - Алгоритм протекающего ведра (Leaky Bucket).
 - Распределённое ограничение запросов через Redis.
+
+## Лицензия
+
+Проект распространяется под лицензией MIT.
+Подробнее в файле [LICENSE](LICENSE).
