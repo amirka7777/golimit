@@ -52,7 +52,18 @@ func KeyedMiddleware(limiter *KeyedLimiter, keyFunc KeyFunc) func(http.Handler) 
 
 }
 
-// Функция для возврата IP адреса клиента
+// IPKey возвращает IP-адрес клиента из r.RemoteAddr
+// без номера порта.
+//
+// Поддерживает IPv4 и IPv6. Если адрес не удаётся
+// разобрать, возвращает исходное значение r.RemoteAddr.
+//
+// При использовании reverse proxy функция может возвращать
+// IP-адрес прокси-сервера вместо IP-адреса клиента.
+//
+// Для определения реального IP-адреса за доверенным прокси
+// необходимо использовать собственную реализацию KeyFunc.
+
 func IPKey(r *http.Request) string {
 
 	remoteAddr := r.RemoteAddr
