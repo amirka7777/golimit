@@ -1,7 +1,7 @@
 # golimit
 
 [![Go 1.25.0 или новее](https://img.shields.io/badge/Go-1.25.0%2B-00ADD8?logo=go&logoColor=white)](https://go.dev/dl/)
-[![Go Report Card](https://goreportcard.com/badge/github.com/amirka7777/golimit)](https://goreportcard.com/report/github.com/amirka7777/golimit)
+[![CI](https://github.com/amirka7777/golimit/actions/workflows/ci.yml/badge.svg)](https://github.com/amirka7777/golimit/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/amirka7777/golimit.svg)](https://pkg.go.dev/github.com/amirka7777/golimit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
