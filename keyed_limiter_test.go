@@ -60,11 +60,11 @@ func TestNewKeyedLimiter(t *testing.T) {
 		opts    []KeyedOption
 	}{
 		{"nil_factory", nil, nil},
-		{"nil_option", factory.create, []KeyedOption{WithCleanUp(time.Minute, time.Second), nil}},
-		{"zero_ttl", factory.create, []KeyedOption{WithCleanUp(0, time.Second)}},
-		{"negative_ttl", factory.create, []KeyedOption{WithCleanUp(-time.Second, time.Second)}},
-		{"zero_interval", factory.create, []KeyedOption{WithCleanUp(time.Minute, 0)}},
-		{"negative_interval", factory.create, []KeyedOption{WithCleanUp(time.Minute, -time.Second)}},
+		{"nil_option", factory.create, []KeyedOption{WithCleanup(time.Minute, time.Second), nil}},
+		{"zero_ttl", factory.create, []KeyedOption{WithCleanup(0, time.Second)}},
+		{"negative_ttl", factory.create, []KeyedOption{WithCleanup(-time.Second, time.Second)}},
+		{"zero_interval", factory.create, []KeyedOption{WithCleanup(time.Minute, 0)}},
+		{"negative_interval", factory.create, []KeyedOption{WithCleanup(time.Minute, -time.Second)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := NewKeyedLimiter(tc.factory, tc.opts...)
@@ -267,7 +267,7 @@ func TestKeyedLimiterPeriodicCleanup(t *testing.T) {
 		const interval = 10 * time.Millisecond
 		const ttl = 15 * time.Millisecond
 		var factory countingFactory
-		k := newTestKeyedLimiter(t, factory.create, WithCleanUp(ttl, interval))
+		k := newTestKeyedLimiter(t, factory.create, WithCleanup(ttl, interval))
 		defer k.Close()
 		if k.stopCh == nil || k.doneCh == nil || k.ttl != ttl || k.cleanupInterval != interval {
 			t.Fatal("Неверная конфигурация фоновой очистки")
@@ -346,7 +346,7 @@ func TestKeyedLimiterCloseWithoutCleanup(t *testing.T) {
 func TestKeyedLimiterConcurrentClose(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var factory countingFactory
-		k := newTestKeyedLimiter(t, factory.create, WithCleanUp(time.Second, time.Second))
+		k := newTestKeyedLimiter(t, factory.create, WithCleanup(time.Second, time.Second))
 		defer k.Close()
 		k.Allow("alice")
 		synctest.Wait()

@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	ErrInvalidConfig = errors.New("поля limit и windowSize должны быть строго положительны")
+	ErrInvalidConfig = errors.New("неправильная конфигурации limiter")
 )
 
 // FixedWindow 		 - структура реализующая логику простого ограничителя запросов

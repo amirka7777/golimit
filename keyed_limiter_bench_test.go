@@ -80,7 +80,7 @@ func BenchmarkKeyedLimiterAllowParallel(b *testing.B) {
 
 func BenchmarkKeyedLimiterAllowParallelTTL(b *testing.B) {
 	// Сравниваем с 1000 активных клиентов без фонового обхода.
-	benchmarkKeyedParallel(b, 1000, WithCleanUp(time.Minute, time.Millisecond))
+	benchmarkKeyedParallel(b, 1000, WithCleanup(time.Minute, time.Millisecond))
 }
 
 func BenchmarkKeyedLimiterNewClient(b *testing.B) {

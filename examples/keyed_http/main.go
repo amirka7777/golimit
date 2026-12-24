@@ -17,7 +17,7 @@ func main() {
 		}
 
 		return fw
-	}, golimit.WithCleanUp(30*time.Second, 5*time.Second))
+	}, golimit.WithCleanup(30*time.Second, 5*time.Second))
 
 	if err != nil {
 		panic(err)

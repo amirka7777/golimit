@@ -6,7 +6,7 @@ import "time"
 type KeyedOption func(*KeyedLimiter) error
 
 // WithCleanup включает автоматическую очистку неактивных клиентов
-func WithCleanUp(ttl, interval time.Duration) KeyedOption {
+func WithCleanup(ttl, interval time.Duration) KeyedOption {
 
 	return func(k *KeyedLimiter) error {
 
