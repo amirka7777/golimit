@@ -22,6 +22,25 @@ func requestStatus(handler http.Handler) int {
 	return recorder.Code
 }
 
+func TestMiddlewareNilLimiter(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		limiter golimit.Limiter
+	}{
+		{"nil", nil},
+		{"typed_nil", (*golimit.FixedWindow)(nil)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			defer func() {
+				if recover() == nil {
+					t.Fatal("Ожидалась паника при создании Middleware с пустым лимитером")
+				}
+			}()
+			golimit.Middleware(tc.limiter)
+		})
+	}
+}
+
 func TestMiddlewareAllowedResponse(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/items", nil)
 	recorder := httptest.NewRecorder()

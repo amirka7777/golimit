@@ -11,6 +11,10 @@ type KeyFunc func(r *http.Request) string
 // Функция перехватывает HTTP-запрос и вызывает метод Allow для пропуска запроса
 func Middleware(limiter Limiter) func(http.Handler) http.Handler {
 
+	if isNilLimiter(limiter) {
+		panic("limiter не может быть nil")
+	}
+
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 
@@ -38,7 +42,7 @@ func KeyedMiddleware(limiter *KeyedLimiter, keyFunc KeyFunc) func(http.Handler) 
 			key := keyFunc(r)
 			if !limiter.Allow(key) {
 				http.Error(w, "превышен лимит на запросы", http.StatusTooManyRequests)
-				return 
+				return
 			}
 
 			h.ServeHTTP(w, r)
@@ -52,7 +56,7 @@ func KeyedMiddleware(limiter *KeyedLimiter, keyFunc KeyFunc) func(http.Handler) 
 func IPKey(r *http.Request) string {
 
 	remoteAddr := r.RemoteAddr
-	host, _, err := net.SplitHostPort(remoteAddr) 
+	host, _, err := net.SplitHostPort(remoteAddr)
 	if err != nil {
 		return r.RemoteAddr
 	}

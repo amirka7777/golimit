@@ -56,38 +56,47 @@ func NewKeyedLimiter(factory func() Limiter, opts ...KeyedOption) (*KeyedLimiter
 
 }
 
-// метод allow проверяет очередной запрос для конкретного пользователя
-func (k *KeyedLimiter) Allow(key string) bool {
+func (k *KeyedLimiter) getOrCreateEntry(key string) *clientEntry {
 
-	k.mu.RLock()
+	k.mu.Lock()
+	defer k.mu.Unlock()
+
 	entry, exists := k.limiters[key]
 	if !exists {
-		k.mu.RUnlock()
-		k.mu.Lock()
-
-		entry, exists := k.limiters[key]
-		if !exists {
-			entry = &clientEntry{
-				limiter: k.factory(),
-			}
-			k.limiters[key] = entry
+		entry = &clientEntry{
+			limiter: k.factory(),
 		}
-		entry.mu.Lock()
-		defer entry.mu.Unlock()
-		k.mu.Unlock()
-		allowed := entry.limiter.Allow()
-		entry.lastSeen = time.Now()
-		return allowed
+
+		if isNilLimiter(entry.limiter) {
+			panic("фабрика вернула nil вместо лимитера")
+		}
+		k.limiters[key] = entry
 	}
 
 	entry.mu.Lock()
+	return entry
+
+}
+
+// метод allow проверяет очередной запрос для конкретного пользователя
+func (k *KeyedLimiter) Allow(key string) bool {
+	k.mu.RLock()
+	entry, exists := k.limiters[key]
+
+	if !exists {
+		k.mu.RUnlock()
+		entry = k.getOrCreateEntry(key)
+	} else {
+		entry.mu.Lock()
+		k.mu.RUnlock()
+	}
+
 	defer entry.mu.Unlock()
-	k.mu.RUnlock()
 
 	allowed := entry.limiter.Allow()
 	entry.lastSeen = time.Now()
-	return allowed
 
+	return allowed
 }
 
 // Метод cleanup - вызывается для очистки неактивных клиентов, используя TTL

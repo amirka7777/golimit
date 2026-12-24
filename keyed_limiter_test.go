@@ -79,6 +79,67 @@ func TestNewKeyedLimiter(t *testing.T) {
 	}
 }
 
+func TestKeyedLimiterFactoryFailure(t *testing.T) {
+	factoryPanic := errors.New("ошибка фабрики")
+	for _, tc := range []struct {
+		name string
+		fail func() Limiter
+	}{
+		{"nil", func() Limiter { return nil }},
+		{"typed_nil", func() Limiter { return (*FixedWindow)(nil) }},
+		{"panic", func() Limiter { panic(factoryPanic) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			k := newTestKeyedLimiter(t, func() Limiter {
+				calls++
+				if calls == 1 {
+					return tc.fail()
+				}
+				return &singleUseLimiter{}
+			})
+
+			func() {
+				defer func() {
+					if p := recover(); p == nil {
+						t.Fatal("Ожидалась паника при создании клиента")
+					} else if tc.name == "panic" && p != factoryPanic {
+						t.Fatalf("Неожиданное значение паники фабрики: %v", p)
+					}
+				}()
+				k.Allow("alice")
+			}()
+
+			// Других пользователей мьютекса нет, поэтому ждать освобождения не нужно.
+			if !k.mu.TryLock() {
+				t.Fatal("После паники глобальный мьютекс остался заблокирован")
+			}
+			n := len(k.limiters)
+			k.mu.Unlock()
+			if n != 0 {
+				t.Fatalf("После ошибки фабрики в карте осталось записей: %d", n)
+			}
+
+			results := make(chan [4]bool, 1)
+			go func() {
+				results <- [4]bool{k.Allow("bob"), k.Allow("alice"), k.Allow("bob"), k.Allow("alice")}
+			}()
+			select {
+			case got := <-results:
+				if got != [4]bool{true, true, false, false} {
+					t.Fatalf("Неверные результаты после восстановления для bob и alice: %v", got)
+				}
+			case <-time.After(2 * time.Second):
+				t.Fatal("Вызовы Allow после паники фабрики не завершились за 2 секунды")
+			}
+			checkClientCount(t, k, 2)
+			if calls != 3 {
+				t.Fatalf("Фабрика вызвана %d раз, ожидалось 3", calls)
+			}
+		})
+	}
+}
+
 func TestKeyedLimiterIndependentClients(t *testing.T) {
 	var factory countingFactory
 	k := newTestKeyedLimiter(t, factory.create)
